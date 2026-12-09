@@ -32,7 +32,14 @@ function writeEntry(): void {
   // outside /output, this must never fail the run.
   try {
     fs.writeFileSync("entry.txt", ENTRY, "utf8");
-  } catch {
+    // When the mirror lands, it must match the absolute file exactly.
+    if (fs.readFileSync("entry.txt", "utf8") !== ENTRY) {
+      throw new Error("cwd mirror content mismatch");
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === "cwd mirror content mismatch") {
+      throw err;
+    }
     // Mirror is a fallback only; the absolute write already succeeded.
   }
 
@@ -44,6 +51,9 @@ function writeEntry(): void {
   }
   if (written.length < 1 || written.length > 140) {
     throw new Error(`entry length ${written.length} outside 1–140 gate`);
+  }
+  if (written.includes("\n") || written.includes("\r")) {
+    throw new Error("entry must be a single line");
   }
   if (written.trim().length === 0) {
     throw new Error("entry is only whitespace");
